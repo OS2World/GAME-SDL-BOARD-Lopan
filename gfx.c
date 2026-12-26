@@ -1,7 +1,12 @@
 #include <stdio.h>
 #include <fcntl.h>
 #include <stdlib.h>
-#include <SDL.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <math.h>
+#include <SDL3/SDL.h>
+#include "sdl12_compat.h"
 #include <math.h>
 #include <unistd.h>
 #include "gfx.h"
@@ -43,43 +48,43 @@ SDLK_6,'6','^',
 SDLK_7,'7','&',
 SDLK_8,'8','*',
 SDLK_9,'9','(',
-SDLK_a,'a','A',
-SDLK_b,'b','B',
-SDLK_c,'c','C',
-SDLK_d,'d','D',
-SDLK_e,'e','E',
-SDLK_f,'f','F',
-SDLK_g,'g','G',
-SDLK_h,'h','H',
-SDLK_i,'i','I',
-SDLK_j,'j','J',
-SDLK_k,'k','K',
-SDLK_l,'l','L',
-SDLK_m,'m','M',
-SDLK_n,'n','N',
-SDLK_o,'o','O',
-SDLK_p,'p','P',
-SDLK_q,'q','Q',
-SDLK_r,'r','R',
-SDLK_s,'s','S',
-SDLK_t,'t','T',
-SDLK_u,'u','U',
-SDLK_v,'v','V',
-SDLK_w,'w','W',
-SDLK_x,'x','X',
-SDLK_y,'y','Y',
-SDLK_z,'z','Z',
+SDLK_A,'a','A',
+SDLK_B,'b','B',
+SDLK_C,'c','C',
+SDLK_D,'d','D',
+SDLK_E,'e','E',
+SDLK_F,'f','F',
+SDLK_G,'g','G',
+SDLK_H,'h','H',
+SDLK_I,'i','I',
+SDLK_J,'j','J',
+SDLK_K,'k','K',
+SDLK_L,'l','L',
+SDLK_M,'m','M',
+SDLK_N,'n','N',
+SDLK_O,'o','O',
+SDLK_P,'p','P',
+SDLK_Q,'q','Q',
+SDLK_R,'r','R',
+SDLK_S,'s','S',
+SDLK_T,'t','T',
+SDLK_U,'u','U',
+SDLK_V,'v','V',
+SDLK_W,'w','W',
+SDLK_X,'x','X',
+SDLK_Y,'y','Y',
+SDLK_Z,'z','Z',
 SDLK_MINUS,'-','_',
 SDLK_EQUALS,'=','+',
 SDLK_LEFTBRACKET,'[','{',
 SDLK_RIGHTBRACKET,']','}',
 SDLK_SEMICOLON,';',':',
-SDLK_QUOTE,'\'','"',
+SDLK_APOSTROPHE,'\'','"',
 SDLK_BACKSLASH,'\\','|',
 SDLK_SLASH,'/','?',
 SDLK_PERIOD,'.','>',
 SDLK_COMMA,',','<',
-SDLK_BACKQUOTE,'`','~',
+SDLK_GRAVE,'`','~',
 SDLK_BACKSPACE,8,8,
 SDLK_TAB,9,9,
 SDLK_DELETE,MYDELETE,MYDELETE,
@@ -127,10 +132,10 @@ int *list;
 		*mapped=mapped[1]=-1;
 		return;
 	}
-	*mapped=(qual&KMOD_SHIFT) ? list[2] : list[1];
-	if(qual & KMOD_ALT)
+	*mapped=(qual&SDL_KMOD_SHIFT) ? list[2] : list[1];
+	if(qual & SDL_KMOD_ALT)
 		*mapped|=MYALTED;
-	if(qual & KMOD_CTRL)
+	if(qual & SDL_KMOD_CTRL)
 		*mapped&=0x1f;
 	mapped[1]=list[1];
 }
@@ -207,18 +212,18 @@ int newtime;
 	{
 		switch(event.type)
 		{
-		case SDL_KEYDOWN:
-			key=event.key.keysym.sym;
-			mod=event.key.keysym.mod;
+		case SDL_EVENT_KEY_DOWN:
+			key=event.key.key;
+			mod=event.key.mod;
 			markkey(key,mod,1);
 			break;
-		case SDL_KEYUP:
-			key=event.key.keysym.sym;
-			mod=event.key.keysym.mod;
+		case SDL_EVENT_KEY_UP:
+			key=event.key.key;
+			mod=event.key.mod;
 			markkey(key,mod,0);
 			stilldown=0;
 			break;
-		case SDL_MOUSEBUTTONUP:
+		case SDL_EVENT_MOUSE_BUTTON_UP:
 			addcode(MYMOUSE1UP);
 			addcode(event.button.x);
 			addcode(event.button.y);
@@ -229,7 +234,7 @@ int newtime;
 			mouseb=bs;
 */
 			break;
-		case SDL_MOUSEBUTTONDOWN:
+		case SDL_EVENT_MOUSE_BUTTON_DOWN:
 			addcode(MYMOUSE1DOWN);
 			addcode(event.button.x);
 			addcode(event.button.y);
@@ -241,7 +246,7 @@ int newtime;
 			mouseb=bs;
 */
 			break;
-		case SDL_MOUSEMOTION:
+		case SDL_EVENT_MOUSE_MOTION:
 			addcode(MYMOUSEMOVE);
 			addcode(event.motion.x);
 			addcode(event.motion.y);
@@ -250,7 +255,7 @@ int newtime;
 			mousey=event.motion.y;
 */
 			break;
-		case SDL_QUIT:
+		case SDL_EVENT_QUIT:
 			exitflag = 1;
 			break;
 		}
@@ -278,13 +283,14 @@ unsigned char r,g,b;
 	darker=malloc(65536*sizeof(unsigned short));
 	lighter=malloc(65536*sizeof(unsigned short));
 	if(!darker || !lighter) nomem(5);
-	if ( SDL_Init(SDL_INIT_VIDEO) < 0 )
+	if ( !SDL_Init(SDL_INIT_VIDEO) )
 	{
 		fprintf(stderr, "Couldn't initialize SDL: %s\n",SDL_GetError());
 		exit(1);
 	}
 	videoflags = SDL_SWSURFACE;
 
+	SDL_WM_SetCaption("Lopan", "Lopan");
 	thescreen = SDL_SetVideoMode(vxsize, vysize, 16, videoflags);
 	if ( thescreen == NULL )
 	{
@@ -295,14 +301,14 @@ unsigned char r,g,b;
 	}
 	stride=thescreen->pitch;
 	videomem=(void *)thescreen->pixels;
-//	SDL_ShowCursor(0);
+//	SDL_HideCursor();
 
 	for(i=0;i<65536;++i)
 	{
-		SDL_GetRGB(i,thescreen->format,&r,&g,&b);
-		darker[i]=SDL_MapRGB(thescreen->format,r*3>>2,g*3>>2,b*3>>2);
+		SDL_GetRGB(i,SDL_GetPixelFormatDetails(thescreen->format),NULL,&r,&g,&b);
+		darker[i]=SDL_MapSurfaceRGB(thescreen,r*3>>2,g*3>>2,b*3>>2);
 		if(r>128 && g>128 && b>128)
-			lighter[i]=SDL_MapRGB(thescreen->format,(r+255)>>1,(g+255)>>1,(b+255)>>1);
+			lighter[i]=SDL_MapSurfaceRGB(thescreen,(r+255)>>1,(g+255)>>1,(b+255)>>1);
 		else
 			lighter[i]=i;
 	}
@@ -316,7 +322,7 @@ void scrlock(void)
 {
 	if(!locked && SDL_MUSTLOCK(thescreen))
 	{
-		if ( SDL_LockSurface(thescreen) < 0 )
+		if ( !SDL_LockSurface(thescreen) )
 		{
 			fprintf(stderr, "Couldn't lock display surface: %s\n",
 								SDL_GetError());
@@ -490,7 +496,7 @@ int pcxbyteswide;
 			r=pcxci();
 			g=pcxci();
 			b=pcxci();
-			gs->rgb[i]=SDL_MapRGB(thescreen->format,r,g,b);
+			gs->rgb[i]=SDL_MapSurfaceRGB(thescreen,r,g,b);
 		}
 	} else
 	{
@@ -499,7 +505,7 @@ int pcxbyteswide;
 			r=map48[j++];
 			g=map48[j++];
 			b=map48[j++];
-			gs->rgb[i]=SDL_MapRGB(thescreen->format,r,g,b);
+			gs->rgb[i]=SDL_MapSurfaceRGB(thescreen,r,g,b);
 		}
 	}
 	close(pcxihand);
@@ -543,7 +549,7 @@ void rgbdot(unsigned int x,unsigned int y,unsigned char r,unsigned char g,unsign
 {
 	if(x<vxsize && y<vysize)
 		*(unsigned short *)(videomem+y*stride+x+x)=
-			SDL_MapRGB(thescreen->format,r,g,b);
+			SDL_MapSurfaceRGB(thescreen,r,g,b);
 }
 void eraserect(int x,int y,int sizex,int sizey)
 {
@@ -611,7 +617,7 @@ void solidrect(int x,int y,int sizex,int sizey,unsigned char r,unsigned char g,u
 unsigned short *p;
 int i;
 int c;
-	c=SDL_MapRGB(thescreen->format,r,g,b);
+	c=SDL_MapSurfaceRGB(thescreen,r,g,b);
 	if(y<0)
 	{
 		sizey+=y;
@@ -709,5 +715,5 @@ void freegs(surface *gs)
 }
 int maprgb(int r,int g,int b)
 {
-	return SDL_MapRGB(thescreen->format,r,g,b);
+	return SDL_MapSurfaceRGB(thescreen,r,g,b);
 }

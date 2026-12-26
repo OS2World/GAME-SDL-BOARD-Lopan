@@ -1,16 +1,22 @@
-CC	= gcc
-CFLAGS	= -O2 -ID:/Develope/gcc/v3.3.5/usr/include  -D_REENTRANT
-EXE	= lopan
-OBJS	= $(EXE).o gfx.o font.o
+# Makefile.os2 -- Lopan for ArcaOS/OS2 with SDL3
+SHELL    = sh
+CC       = gcc
+SDL3DIR ?= ../../LIBs/LIB-SDL3
+CFLAGS   = -O2 -Wall -mstackrealign -I. -I$(SDL3DIR)/sdl3/include
+LDFLAGS  = -Zomf -Zhigh-mem -Zmap
 
-$(EXE):	$(OBJS)
-	gcc -o $(EXE) $(OBJS) -lSDL -ldl -lsdl_mixer -lsdl -Zexe -lsdl_net -llibstdc++ -llibdl
+OBJS = lopan.obj gfx.obj font.obj sdl12_compat.obj
 
-$(EXE).o: $(EXE).c gfx.h font.h
+all: lopan.exe dlls
 
-gfx.o:	gfx.c gfx.h
+dlls:
+	cp $(SDL3DIR)/sdl3.dll .
 
-font.o:	font.c font.h
+lopan.exe: $(OBJS) lopan.def
+	$(CC) $(LDFLAGS) -o $@ $(OBJS) $(SDL3DIR)/package/out/sdl3.a -lm lopan.def
+
+%.obj: %.c
+	$(CC) $(CFLAGS) -c -o $@ $<
 
 clean:
-	rm *.o $(EXE)
+	rm -f $(OBJS) lopan.exe lopan.map
